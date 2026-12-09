@@ -19,7 +19,7 @@
 
 /* The canvas is transparent. The lettering and cyclorama stay behind real geometry. */
 .storyStage{--studio-red:var(--signature,1);background:radial-gradient(ellipse at 60% 62%,#35282d,#09090b 75%)}
-.studioWash,.signatureType{position:absolute;pointer-events:none;opacity:var(--studio-red)}
+.studioWash,.signatureType{position:absolute;pointer-events:none}.studioWash{opacity:var(--studio-red)}
 .studioWash{inset:0;background:radial-gradient(ellipse at 50% 56%,#e33136 0%,#aa1023 43%,#5b0615 80%,#370815 100%)}
 .signatureType{top:19%;left:0;width:100%;text-align:center;font:700 clamp(4rem,14.8vw,18rem)/.95 var(--sans);letter-spacing:-.085em;color:#ffc9bd;text-transform:uppercase}
 .storyStage .sceneSurface{inset:8% 0 14%;mask-image:none}.sceneScrim{background:linear-gradient(to top,#070608a8,transparent 27%)}
@@ -30,3 +30,5 @@
 @media(max-width:700px){.storyStage .sceneSurface{inset:31% 0 17%}.storyStage:has(.chapter0) .sceneSurface{inset:18% 0 26%}.signatureType{top:28%;font-size:16vw}.heroCopy.chapter0{bottom:19%;display:block}.heroCopy.chapter0 .heroActions{margin-top:10px}.storyStage:has(.chapter0) .specPlate{top:14%}.previewCard{height:270px}}
 
 @media(max-width:700px){.signatureType{top:36.5%}}
+
+.signatureLoading{position:absolute;right:5%;bottom:16%;font:12px var(--mono);color:#f4e8e2;background:#260911bb;border-radius:3px;padding:5px 9px}

@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useLayoutEffect,useRef,useState} from 'react';
 import {ScrollTimeline} from './three/ScrollTimeline';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -21,7 +21,35 @@ export default function Experience(){
   const [timeline]=useState(()=>new ScrollTimeline());
   const [active,setActive]=useState(0),[feature,setFeature]=useState(0);
   const chapter=chapters[active];
-  useEffect(()=>{gsap.registerPlugin(ScrollTrigger);const trigger=ScrollTrigger.create({trigger:track.current,start:'top top',end:'bottom bottom',onUpdate:s=>{timeline.sample(s.progress);track.current?.style.setProperty("--signature",String(1-gsap.utils.clamp(0,1,s.progress*5)));setActive(Math.round(s.progress*5))}});return ()=>trigger.kill()},[timeline]);
+  useLayoutEffect(()=>{
+    const root=track.current;
+    const lettering=root?.querySelector<HTMLElement>('.signatureType');
+    if(!root || !lettering)return;
+    gsap.registerPlugin(ScrollTrigger);
+    const media=gsap.matchMedia();
+    media.add({mobile:'(max-width:700px)',desktop:'(min-width:701px)',reduce:'(prefers-reduced-motion:reduce)'},context=>{
+      const mobile=context.conditions?.mobile;
+      const motion=gsap.timeline({paused:true,defaults:{ease:'sine.inOut'}});
+      if(!context.conditions?.reduce){
+        motion.to(lettering,{scale:.34,x:'21vw',y:mobile?'0vh':'1vh',rotation:-12,duration:.095},0)
+          .to(lettering,{scale:mobile ? .21 : .13,x:mobile?'45vw':'47vw',y:mobile?'4vh':'11vh',rotation:-90,letterSpacing:'-.035em',duration:.09},.095);
+      }
+      motion.to(lettering,{opacity:0,duration:.075},.22);
+      const sync=(trigger:ScrollTrigger)=>{
+        const p=trigger.progress;
+        timeline.sample(p);
+        motion.time(Math.min(p,motion.duration()));
+        root.style.setProperty('--signature',String(1-gsap.utils.clamp(0,1,p*5)));
+        setActive(Math.round(p*5));
+      };
+      const trigger=ScrollTrigger.create({trigger:root,start:'top top',end:'bottom bottom',onUpdate:sync,onRefresh:sync});
+      sync(trigger);
+      const restore=()=>trigger.refresh();
+      window.addEventListener('pageshow',restore);
+      return ()=>{window.removeEventListener('pageshow',restore);trigger.kill();motion.kill()};
+    });
+    return ()=>media.revert();
+  },[timeline]);
   const go=useCallback((index:number)=>{if(!track.current)return;const max=track.current.offsetHeight-window.innerHeight;window.scrollTo({top:max*index/5,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},[]);
   return <main ref={track} className="storyTrack"><div className="storyStage">
     <div className="studioWash"/><div aria-hidden="true" className="signatureType">Ferrari 458</div><div className="sceneSurface"><Showroom progress={active/5} timeline={timeline}/></div><div className="sceneScrim"/>

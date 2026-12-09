@@ -111,6 +111,28 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null
 }
 
+// Reveal only after the main scene (including its transparent objects) was drawn.
+function FirstLandingFrame({onReady}:{onReady:()=>void}) {
+  const {get, invalidate} = useThree()
+  useLayoutEffect(() => {
+    const scene = get().scene
+    const previous = scene.onAfterRender
+    let pending = true
+    const afterRender: typeof previous = function (...args) {
+      previous.apply(scene,args)
+      if (pending && args[0].getRenderTarget() === null) {
+        pending = false
+        scene.onAfterRender = previous
+        onReady()
+      }
+    }
+    scene.onAfterRender = afterRender
+    invalidate()
+    return () => { if (scene.onAfterRender === afterRender) scene.onAfterRender = previous }
+  }, [get,invalidate,onReady])
+  return null
+}
+
 class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
@@ -145,10 +167,10 @@ export function Showroom({ progress, timeline, paint = DEFAULT_PAINT, interactiv
 
   const glOptions = useMemo(() => ({antialias:true, alpha:true, powerPreference:"high-performance" as const, toneMapping:THREE.ACESFilmicToneMapping, toneMappingExposure:1.04}),[])
   return <div ref={host} aria-label={interactive ? "Interactive sports car showroom. Drag to orbit and scroll to zoom." : "Rosso Corsa Ferrari 458 in a warm-lit obsidian gallery"}
-    style={{...BACKDROP, background:ready&&!failed?(interactive?"radial-gradient(ellipse at 50% 56%,#504047,#171519 68%)":"transparent"):BACKDROP.background, overflow:"hidden", isolation:"isolate"}}>
+    style={{...BACKDROP, background:interactive ? (ready&&!failed ? "radial-gradient(ellipse at 50% 56%,#504047,#171519 68%)" : BACKDROP.background) : (failed ? "url(/images/signature-fallback.webp) center / 76% auto no-repeat" : "transparent"), overflow:"hidden", isolation:"isolate"}}>
     {entered && !failed && <SceneBoundary onFailure={reportFailure}>
       <Canvas shadows={false} dpr={[1,low ? 1 : 1.35]} frameloop={visible ? "demand" : "never"}
-        gl={glOptions} camera={{fov:34,near:0.08,far:85,position:[-1.4,1.04,-6.75]}}
+        gl={glOptions} camera={{fov:34,near:0.08,far:85,position:interactive ? [-1.4,1.04,-6.75] : [-7.75,1.10,-.58]}}
         fallback="Your browser cannot display the interactive 3D showroom."
         onCreated={({gl}) => { gl.domElement.addEventListener("webglcontextlost", reportFailure, {once:true}) }}
         style={{position:"absolute",inset:0,opacity:ready ? 1 : 0,transition: reduced ? undefined : "opacity 350ms ease-out",touchAction:interactive ? "none" : "pan-y"}}>
@@ -158,11 +180,11 @@ export function Showroom({ progress, timeline, paint = DEFAULT_PAINT, interactiv
           <group><Car timeline={reduced ? undefined : timeline} paint={paint} progress={interactive || reduced ? 0.7 : t} /></group>
           <CameraRig timeline={timeline} interactive={interactive} progress={interactive ? 0 : t} resetKey={resetKey} reduced={reduced}/>
           <Ignition animate={!reduced && !interactive}/>
-          <Ready onReady={reportReady}/>
+          {interactive ? <Ready onReady={reportReady}/> : <FirstLandingFrame onReady={reportReady}/>}
         </Suspense>
       </Canvas>
     </SceneBoundary>}
-    {entered && !ready && !failed && <Loader/>}
+    {entered && !ready && !failed && (interactive ? <Loader/> : <span className="signatureLoading" role="status">Preparing showroom</span>)}
     {failed && <span role="status" style={{position:"absolute",bottom:"12%",right:"4%",padding:"6px 8px",font:"12px ui-monospace,monospace",background:"#121518c9",color:"white"}}>Showroom still · 3D unavailable</span>}
   </div>
 }

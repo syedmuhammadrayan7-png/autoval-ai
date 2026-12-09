@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo } from "react"
+import { useEffect, useLayoutEffect, useMemo } from "react"
 import { useGLTF } from "@react-three/drei"
 import * as THREE from "three"
 import { fitWheelDetails } from "./wheel-details"
@@ -53,7 +53,7 @@ export function Car({ paint, progress, timeline }: { paint: string; progress: nu
     const releaseWheels = fitWheelDetails(instance)
     return { instance, finishes, headlamps, taillamps, releaseWheels }
   }, [scene])
-  useEffect(() => {
+  useLayoutEffect(() => {
     finishes.forEach(material => {
       material.color.set(paint)
       const color = new THREE.Color(paint)
@@ -67,7 +67,7 @@ export function Car({ paint, progress, timeline }: { paint: string; progress: nu
       }
     })
   }, [finishes, paint])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update=()=>{
     const t=timeline?.value ?? progress
     const ignition = THREE.MathUtils.smoothstep(t, 0, 0.12)
