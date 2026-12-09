@@ -15,7 +15,7 @@ for(let i=0;i<6;i++){
  await page.waitForTimeout(700);
  await page.screenshot({path:'../docs/screenshots/chapter-'+(i+1)+'.png'});
 }
-await page.getByRole('button',{name:'Ignition',exact:true}).click();
+await page.getByRole('button',{name:'Signature',exact:true}).click();
 await page.waitForFunction(()=>scrollY<2);
 for(const route of ['about-model','login']){
  await page.goto('http://localhost:3000/'+route);
@@ -27,6 +27,23 @@ await page.getByLabel('Email address').fill(email);
 await page.getByLabel('Password',{exact:true}).fill(password);
 await page.getByRole('button',{name:'Create account',exact:true}).click();
 await page.waitForURL('**/dashboard');
+const preview=page.locator('.previewCard');
+await preview.locator('canvas').waitFor();
+await page.waitForFunction(()=>document.querySelector('.previewCard canvas')?.closest('[style*=opacity]')?.style.opacity==='1');
+await page.waitForTimeout(700);
+await preview.screenshot({path:'../docs/screenshots/configurator.png'});
+const bounds=await preview.boundingBox();
+await page.mouse.move(bounds.x+bounds.width*.55,bounds.y+bounds.height*.55);
+await page.mouse.down();
+await page.mouse.move(bounds.x+bounds.width*.7,bounds.y+bounds.height*.58,{steps:12});
+await page.mouse.up();
+await page.waitForTimeout(700);
+await preview.screenshot({path:'../docs/screenshots/configurator-rotated.png'});
+await page.getByRole('button',{name:'Midnight blue',exact:true}).click();
+await page.waitForTimeout(500);
+await preview.screenshot({path:'../docs/screenshots/configurator-blue.png'});
+await page.getByRole('button',{name:'Reset camera'}).click();
+await page.getByRole('button',{name:'Rosso Corsa',exact:true}).click();
 await page.getByRole('button',{name:'Calculate valuation'}).click();
 await page.getByRole('button',{name:'Save vehicle',exact:true}).waitFor();
 await page.screenshot({path:'../docs/screenshots/prediction.png',fullPage:true});

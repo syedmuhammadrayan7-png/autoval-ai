@@ -7,7 +7,9 @@ import * as THREE from "three"
 import { Architecture } from "./Architecture"
 import { Car } from "./Car"
 
+import type {ScrollTimeline as Timeline} from './ScrollTimeline'
 export interface ShowroomProps {
+  timeline?: Timeline
   progress: number
   paint?: string
   interactive?: boolean
@@ -20,14 +22,14 @@ const BACKDROP = { position: "absolute" as const, inset: 0, background: `#140f10
 // Positions in metres; the model faces -Z. Lenses describe the horizontal
 // field so narrow landing panels and mobile compositions frame the same subject.
 const positions = [
-  [-1.40,1.04,-6.75], [-4.25,1.43,-5.65], [-6.9,1.13,-.24],
+  [-7.75,1.10,-.58], [-4.25,1.43,-5.65], [-6.9,1.13,-.24],
   [-2.76,.74,-1.64], [-6.55,2.20,4.25], [-2.22,1.33,6.30],
 ]
 const targets = [
-  [0,.56,-.25], [0,.59,-.08], [0,.56,.03],
+  [0,.66,0], [0,.59,-.08], [0,.56,.03],
   [-.83,.47,-1.10], [0,.64,.04], [0,.57,.32],
 ]
-const horizontalFovs = [28,40,43,50,45,33]
+const horizontalFovs = [43,40,43,50,45,33]
 
 function curve(points: number[][]) {
   return new THREE.CatmullRomCurve3(points.map(([x,y,z]) => new THREE.Vector3(x,y,z)), false, "catmullrom", 0.30)
@@ -41,25 +43,31 @@ function sample(values: number[], t: number) {
   return THREE.MathUtils.lerp(values[i], values[i+1], THREE.MathUtils.smootherstep(x-i,0,1))
 }
 
-function CameraRig({ progress, interactive, resetKey, reduced }: {
-  progress: number; interactive: boolean; resetKey: number; reduced: boolean
+function CameraRig({ progress, interactive, resetKey, reduced, timeline }: {
+  progress: number; interactive: boolean; resetKey: number; reduced: boolean; timeline?:Timeline
 }) {
   const {get, size, invalidate} = useThree()
   const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null)
   useLayoutEffect(() => {
-    const camera = get().camera
-    if (!(camera instanceof THREE.PerspectiveCamera) || !size.width || !size.height) return
+    if (!size.width || !size.height) return
     const ratio = size.width/size.height
-    const t = reduced && !interactive ? 0 : progress
-    const target = interactive ? new THREE.Vector3(0,.57,0) : targetPath.getPoint(t)
-    const position = interactive ? new THREE.Vector3(-4.25,1.5,-5.65) : cameraPath.getPoint(t)
+    const target=new THREE.Vector3(),position=new THREE.Vector3();
+    const update=()=>{
+    const camera=get().camera
+    if (!(camera instanceof THREE.PerspectiveCamera)) return
+    const t = reduced && !interactive ? 0 : (timeline?.value ?? progress)
+    if(interactive)target.set(0,.60,0);else targetPath.getPoint(t,target)
+    if(interactive)position.set(-4.5,1.5,-5.2);else cameraPath.getPoint(t,position)
     camera.position.copy(position)
-    const horizontalFov = interactive ? 39 : sample(horizontalFovs,t)
-    const verticalFov = 2*Math.atan(Math.tan(THREE.MathUtils.degToRad(horizontalFov / 2)) / ratio)
-    camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(verticalFov),20,72)
+    const layoutShift = !interactive && ratio > 1.15 ? THREE.MathUtils.smoothstep(t,0,.19) : 0
+    const fieldScale = 1 + .52*layoutShift
+    const horizontalFov = interactive ? 48 : sample(horizontalFovs,t)
+    const verticalFov = 2*Math.atan(Math.tan(THREE.MathUtils.degToRad(horizontalFov / 2)) * fieldScale / ratio)
+    camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(verticalFov),interactive ? 14 : 15,78)
     camera.near = .06
     camera.far = 64
     camera.clearViewOffset()
+    if(!interactive && ratio>1.15)camera.setViewOffset(size.width,size.height,-.165*size.width*layoutShift,0,size.width,size.height)
     camera.lookAt(target)
     camera.updateProjectionMatrix()
     if (controls.current) {
@@ -67,9 +75,11 @@ function CameraRig({ progress, interactive, resetKey, reduced }: {
       controls.current.update()
     }
     invalidate()
-  }, [get,size.width,size.height,progress,interactive,resetKey,reduced,invalidate])
+    };update();timeline?.addEventListener("sample",update)
+    return ()=>timeline?.removeEventListener("sample",update)
+  }, [timeline,get,size.width,size.height,progress,interactive,resetKey,reduced,invalidate])
   return interactive ? <OrbitControls ref={controls} makeDefault enablePan={false}
-    enableDamping dampingFactor={0.12} minDistance={2.9} maxDistance={15}
+    enableDamping dampingFactor={0.12} minDistance={3.2} maxDistance={8.8}
     minPolarAngle={0.32} maxPolarAngle={Math.PI*0.485} /> : null
 }
 
@@ -108,7 +118,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => vo
   render() { return this.state.failed ? null : this.props.children }
 }
 
-export function Showroom({ progress, paint = DEFAULT_PAINT, interactive = false, resetKey = 0 }: ShowroomProps) {
+export function Showroom({ progress, timeline, paint = DEFAULT_PAINT, interactive = false, resetKey = 0 }: ShowroomProps) {
   const host = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   const [entered, setEntered] = useState(false)
@@ -132,21 +142,21 @@ export function Showroom({ progress, paint = DEFAULT_PAINT, interactive = false,
     return () => { observer.disconnect(); pref.removeEventListener("change",sync) }
   }, [])
   const t = THREE.MathUtils.clamp(Number.isFinite(progress) ? progress : 0,0,1)
-  const rotation = interactive || reduced ? 0 : 0.042*Math.sin(t*Math.PI*2)
-  const glOptions = useMemo(() => ({antialias:true, alpha:false, powerPreference:"high-performance" as const, toneMapping:THREE.ACESFilmicToneMapping, toneMappingExposure:1.04}),[])
+
+  const glOptions = useMemo(() => ({antialias:true, alpha:true, powerPreference:"high-performance" as const, toneMapping:THREE.ACESFilmicToneMapping, toneMappingExposure:1.04}),[])
   return <div ref={host} aria-label={interactive ? "Interactive sports car showroom. Drag to orbit and scroll to zoom." : "Rosso Corsa Ferrari 458 in a warm-lit obsidian gallery"}
-    style={{...BACKDROP, background:ready&&!failed?"#100d0e":BACKDROP.background, overflow:"hidden", isolation:"isolate"}}>
+    style={{...BACKDROP, background:ready&&!failed?(interactive?"radial-gradient(ellipse at 50% 56%,#504047,#171519 68%)":"transparent"):BACKDROP.background, overflow:"hidden", isolation:"isolate"}}>
     {entered && !failed && <SceneBoundary onFailure={reportFailure}>
-      <Canvas shadows={low ? false : "percentage"} dpr={[1,low ? 1.1 : 1.6]} frameloop={visible ? "demand" : "never"}
+      <Canvas shadows={false} dpr={[1,low ? 1 : 1.35]} frameloop={visible ? "demand" : "never"}
         gl={glOptions} camera={{fov:34,near:0.08,far:85,position:[-1.4,1.04,-6.75]}}
         fallback="Your browser cannot display the interactive 3D showroom."
         onCreated={({gl}) => { gl.domElement.addEventListener("webglcontextlost", reportFailure, {once:true}) }}
         style={{position:"absolute",inset:0,opacity:ready ? 1 : 0,transition: reduced ? undefined : "opacity 350ms ease-out",touchAction:interactive ? "none" : "pan-y"}}>
         <Suspense fallback={null}>
-          <Environment files="/environments/studio.hdr" environmentIntensity={0.65} environmentRotation={[0,0.89,0]} />
-          <Architecture progress={reduced ? 0.5 : t} low={low}/>
-          <group rotation={[0,rotation,0]}><Car paint={paint} progress={interactive || reduced ? 0.7 : t} /></group>
-          <CameraRig interactive={interactive} progress={interactive ? 0 : t} resetKey={resetKey} reduced={reduced}/>
+          <Environment files="/environments/studio.hdr" environmentIntensity={0.43} environmentRotation={[0,0.89,0]} />
+          <Architecture/>
+          <group><Car timeline={reduced ? undefined : timeline} paint={paint} progress={interactive || reduced ? 0.7 : t} /></group>
+          <CameraRig timeline={timeline} interactive={interactive} progress={interactive ? 0 : t} resetKey={resetKey} reduced={reduced}/>
           <Ignition animate={!reduced && !interactive}/>
           <Ready onReady={reportReady}/>
         </Suspense>

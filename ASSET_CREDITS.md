@@ -11,3 +11,4 @@ The fallback photograph-style illustration in `frontend/public/images/showroom-p
 The showroom vehicle illustrates the valuation interface. The model's creator and the vehicle manufacturer have no stated affiliation with AutoVal AI. Paint and lighting are presentation controls.
 
 The showroom uses the open-top geometry in the licensed model. Rosso Corsa-inspired body paint, wheel details, softbox lighting and the six camera compositions were adapted for AutoVal AI.
+The Signature scene uses the same attributed 458 geometry with a red photographic backdrop, revised glass, black alloy wheels and narrower studio highlights. The earlier studio render remains available as the fallback poster.

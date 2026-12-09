@@ -18,24 +18,27 @@ function Headlamp({ side, intensity }: { side: number; intensity: number }) {
   </>
 }
 
-export function Car({ paint, progress }: { paint: string; progress: number }) {
+export function Car({ paint, progress, timeline }: { paint: string; progress: number; timeline?: import("./ScrollTimeline").ScrollTimeline }) {
   const { scene } = useGLTF(MODEL, "/draco/")
   const { instance, finishes, headlamps, taillamps, releaseWheels } = useMemo(() => {
     const instance = scene.clone(true)
     const finishes: THREE.MeshStandardMaterial[] = []
     const headlamps: THREE.MeshStandardMaterial[] = []
     const taillamps: THREE.MeshStandardMaterial[] = []
-    const clones = new Map<THREE.Material, THREE.Material>()
+    const clones = new Map<string, THREE.Material>()
     instance.traverse(node => {
       if (!(node instanceof THREE.Mesh)) return
       const original = Array.isArray(node.material) ? node.material : [node.material]
       const materials = original.map((source: THREE.Material) => {
-        let material = clones.get(source)
+        const key = source.uuid + (/^(rim_|wheel)/i.test(node.name) ? "-rim" : "")
+        let material = clones.get(key)
         if (!material) {
           material = source.clone()
-          clones.set(source, material)
+          clones.set(key, material)
         }
         if (material instanceof THREE.MeshStandardMaterial) {
+          if (/^(rim_|wheel)/i.test(node.name)) {material.color.set("#191a1c");material.metalness=.78;material.roughness=.31}
+          if (node.name==="glass") {material.color.set("#29343b");material.transparent=true;material.opacity=.43;material.roughness=.09}
           if ([node.name, material.name].some(name => /^body(?:_color)?$/i.test(name))) finishes.push(material)
           if ([node.name, material.name].some(name => HEADLIGHT.test(name))) headlamps.push(material)
           if ([node.name, material.name].some(name => TAILLIGHT.test(name))) taillamps.push(material)
@@ -56,25 +59,28 @@ export function Car({ paint, progress }: { paint: string; progress: number }) {
       const color = new THREE.Color(paint)
       const pigmented = color.r > 1.6*color.g && color.r > 1.6*color.b
       material.metalness = pigmented ? .18 : .53
-      material.roughness = .27
+      material.roughness = .23
       if (material instanceof THREE.MeshPhysicalMaterial) {
         material.clearcoat = 1
-        material.clearcoatRoughness = .14
+        material.clearcoatRoughness = .11
         material.ior = 1.5
       }
     })
   }, [finishes, paint])
   useEffect(() => {
-    const ignition = THREE.MathUtils.smoothstep(progress, 0, 0.12)
+    const update=()=>{
+    const t=timeline?.value ?? progress
+    const ignition = THREE.MathUtils.smoothstep(t, 0, 0.12)
     headlamps.forEach(material => {
       material.emissive.set("#edf3ff")
       material.emissiveIntensity = 1.1 + 2.4 * ignition
     })
     taillamps.forEach(material => {
       material.emissive.set("#e90708")
-      material.emissiveIntensity = 0.12 + .88 * THREE.MathUtils.smoothstep(progress, 0.6, 0.81)
+      material.emissiveIntensity = 0.12 + .88 * THREE.MathUtils.smoothstep(t, 0.6, 0.81)
     })
-  }, [headlamps, taillamps, progress])
+    };update();timeline?.addEventListener("sample",update);return ()=>timeline?.removeEventListener("sample",update)
+  }, [headlamps, taillamps, progress,timeline])
   useEffect(() => () => {
     releaseWheels()
     const used = new Set<THREE.Material>()
