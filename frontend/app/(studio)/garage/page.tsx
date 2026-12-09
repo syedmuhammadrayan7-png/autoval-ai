@@ -1,0 +1,1 @@
+import {Garage} from '../../../components/Records';export default function Page(){return <Garage/>}

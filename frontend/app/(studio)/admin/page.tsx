@@ -1,0 +1,1 @@
+import Screen from '../../../components/Admin';export default function Page(){return <Screen/>}

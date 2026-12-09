@@ -1,0 +1,2 @@
+import {ChevronLeft,ChevronRight} from 'lucide-react';
+export default function Pagination({offset,total,limit,change}:{offset:number,total:number,limit:number,change:(n:number)=>void}){if(total<=limit)return null;return <div className="pagination"><button aria-label="Previous page" disabled={!offset} onClick={()=>change(offset-limit)}><ChevronLeft size={16}/></button><span>{offset+1}–{Math.min(offset+limit,total)} of {total}</span><button aria-label="Next page" disabled={offset+limit>=total} onClick={()=>change(offset+limit)}><ChevronRight size={16}/></button></div>}

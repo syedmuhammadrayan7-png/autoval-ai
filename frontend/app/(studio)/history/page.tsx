@@ -1,0 +1,1 @@
+import {History} from '../../../components/Records';export default function Page(){return <History/>}

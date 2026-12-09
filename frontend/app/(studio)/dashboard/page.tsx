@@ -1,0 +1,1 @@
+import Valuation from '../../../components/Valuation';export default function Page(){return <Valuation/>}

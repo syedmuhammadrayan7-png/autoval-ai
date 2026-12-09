@@ -1,0 +1,11 @@
+{
+  "name": "autoval-release-feed",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1"
+  }
+}

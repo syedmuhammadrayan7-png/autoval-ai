@@ -1,0 +1,16 @@
+import {chromium} from 'playwright';
+let input='';for await(const chunk of process.stdin)input+=chunk;
+const credentials=JSON.parse(input);
+const browser=await chromium.launch({channel:'chrome',headless:true});
+const page=await browser.newPage({viewport:{width:1440,height:1000}});
+await page.goto('http://localhost:3000/login');
+await page.getByLabel('Email address').fill(credentials.email);
+await page.getByLabel('Password',{exact:true}).fill(credentials.password);
+await page.getByRole('button',{name:'Sign in',exact:true}).click();
+await page.waitForURL('**/dashboard');
+await page.goto('http://localhost:3000/admin');
+await page.getByRole('button',{name:'Reload model'}).click();
+await page.getByText('reload completed.',{exact:true}).waitFor();
+await page.screenshot({path:'../docs/screenshots/admin.png',fullPage:true});
+console.log('Admin UI login and reload passed');
+await browser.close();

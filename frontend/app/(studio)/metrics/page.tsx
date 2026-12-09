@@ -1,0 +1,1 @@
+import Screen from '../../../components/Metrics';export default function Page(){return <Screen/>}
