@@ -13,4 +13,5 @@ app.get('/releases', async (_req,res) => {
     res.status(503).json({detail:'Release feed temporarily unavailable'});
   }
 });
-app.listen(Number(process.env.PORT || 4001),'127.0.0.1');
+// Cloud hosts need a public container bind; local development keeps loopback by default.
+app.listen(Number(process.env.PORT || 4001), process.env.HOST || '127.0.0.1');

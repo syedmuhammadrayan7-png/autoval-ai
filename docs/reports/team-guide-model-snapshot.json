@@ -1,0 +1,110 @@
+{
+  "metadata": {
+    "version": "AV-20261209-171202303306",
+    "evaluated_at": "2026-12-09T17:12:02.303306+00:00",
+    "model_type": "Histogram gradient boosting",
+    "market": "India",
+    "currency": "INR",
+    "source": "https://www.kaggle.com/datasets/nehalbirla/vehicle-dataset-from-cardekho/versions/4",
+    "reference_year": 2020,
+    "raw_count": 8128,
+    "cleaned_count": 6890,
+    "train_count": 5507,
+    "test_count": 1360,
+    "features": [
+      "brand",
+      "year",
+      "km_driven",
+      "fuel",
+      "transmission",
+      "owner",
+      "engine_cc",
+      "power_bhp"
+    ],
+    "inner_train_count": 4405,
+    "validation_count": 1106,
+    "validation_mae": {
+      "Ridge regression": 99655.48921866692,
+      "Extra Trees": 75929.57137973681,
+      "Histogram gradient boosting": 75557.15791231557
+    },
+    "cleaning": {
+      "raw_count": 8128,
+      "invalid_count": 6,
+      "rejected": [
+        {
+          "line": 577,
+          "fields": [
+            "max_power"
+          ]
+        },
+        {
+          "line": 578,
+          "fields": [
+            "max_power"
+          ]
+        },
+        {
+          "line": 1444,
+          "fields": [
+            "max_power"
+          ]
+        },
+        {
+          "line": 1445,
+          "fields": [
+            "max_power"
+          ]
+        },
+        {
+          "line": 2551,
+          "fields": [
+            "max_power"
+          ]
+        },
+        {
+          "line": 2552,
+          "fields": [
+            "max_power"
+          ]
+        }
+      ],
+      "sha256": "1b2a30b2f36fd246366773fe5375399692f1a113890ad2a6d464b8c8deaadadb",
+      "valid_count": 8122,
+      "duplicates": 1232,
+      "cleaned_count": 6890,
+      "missing_before": {
+        "engine_cc": 215,
+        "power_bhp": 216
+      },
+      "missing_after_dedup": {
+        "engine_cc": 205,
+        "power_bhp": 206
+      },
+      "odometer_upper_fence": 280000.0,
+      "outliers_removed": 23
+    }
+  },
+  "metrics": {
+    "r2": 0.8906960094663442,
+    "mae": 73294.78194101897,
+    "rmse": 150902.37486880476,
+    "sample_count": 1360,
+    "currency": "INR",
+    "version": "AV-20261209-171202303306",
+    "evaluated_at": "2026-12-09T17:12:02.303306+00:00"
+  },
+  "example": {
+    "specs": {
+      "brand": "Maruti",
+      "year": 2015,
+      "km_driven": 60000,
+      "fuel": "Petrol",
+      "transmission": "Manual",
+      "owner": "First Owner",
+      "engine_cc": 1197,
+      "power_bhp": 82
+    },
+    "prediction": 461881.47
+  }
+}

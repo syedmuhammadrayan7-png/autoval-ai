@@ -1,0 +1,6 @@
+qa*.mjs
+profile-showroom.mjs
+playwright-report
+test-results
+.env*
+!.env.production.example
