@@ -6,7 +6,7 @@ A Next.js automotive showroom with scroll-driven Three.js rendering, a private v
 
 | Member | Roll number |
 | --- | --- |
-| To be supplied | To be supplied |
+| Rayan | To be supplied |
 
 The group must obtain instructor approval for the dataset and submit the repository link. Maximum group size is three.
 
@@ -49,6 +49,18 @@ flowchart LR
 ```
 
 The WebGL island uses React Three Fiber, Drei, GSAP ScrollTrigger and a persistent canvas. The workspace uses controlled forms, a session hook, Recharts and authenticated API calls. Express serves public release metadata used by the 60-second ISR page.
+
+## Live deployment
+
+The production frontend is deployed on Vercel and the FastAPI and Express services run on Render. MongoDB is hosted on MongoDB Atlas.
+
+| Service | Address |
+| --- | --- |
+| Production frontend | https://autoval-ai-hazel.vercel.app |
+| FastAPI health/API docs | https://autoval-ai-ery4.onrender.com/health and https://autoval-ai-ery4.onrender.com/docs |
+| Express release feed | https://autoval-release.onrender.com/releases |
+
+The frontend uses FASTAPI_URL and RELEASE_SERVICE_URL environment variables. The backend uses Atlas through MONGO_URI, and FRONTEND_ORIGIN is set to the production Vercel origin. Secrets are configured in the hosting dashboards and are not committed to this repository.
 
 ## Model
 
@@ -95,6 +107,8 @@ Screenshots are in [docs/screenshots](docs/screenshots). Browser automation can 
 ## Submission and limitations
 
 The implementation and verification mapping is in [REQUIREMENTS.md](REQUIREMENTS.md). Model results describe historical Indian listings and omit condition, service history and present-day market changes. The showroom is a generic illustration for the valuation form. Instructor approval, member identities and external repository submission remain with the group.
+
+The team handover documents are available as the [project handbook](docs/reports/AutoVal-AI-Team-Handbook.pdf) and [requirements traceability guide](docs/reports/AutoVal-AI-Requirements-Traceability.pdf). Deployment configuration uses the environment templates in frontend and the hosting variables described in the project handbook.
 
 Admin login and model reload also passed in Chrome, with an admin screenshot captured. The API test checks the model-operation lock and vehicle ownership isolation. Chrome also exercised reduced-motion navigation, a tablet viewport, and the still-image fallback with WebGL disabled.
 
